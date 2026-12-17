@@ -20,14 +20,14 @@ canvas{width:min(100%,51vh);aspect-ratio:1}h1{font-weight:400;letter-spacing:-1p
 #log{height:clamp(210px,39vh,570px);overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.6 Consolas,monospace;color:#bad1e0}
 #log div{padding:10px 0;border-bottom:1px solid var(--edge)}#log div:last-child{color:#ebfaff}
 ol{padding-left:23px;max-height:120px;overflow:auto;color:var(--muted)}li{padding:4px}.active{color:#ffcd80}.done{color:#6ce5bc}
-footer{border:0;padding-top:8px;justify-content:center}#entry{flex:1;min-width:140px;background:#061522;padding:15px}
+footer{position:sticky;bottom:0;background:#050f19;border:0;padding-top:8px;justify-content:center}#entry{flex:1;min-width:140px;background:#061522;padding:15px}
 dialog{border:1px solid #3a738c;padding:25px;background:#0b1e2c;color:white;border-radius:16px;width:min(620px,95vw)}
 dialog::backdrop{background:#010b15bf}pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:50vh;overflow:auto;line-height:1.7}
 #settings label{display:block;margin:12px 0}#settings input[type=password]{width:100%}#clock{color:#b9d4e4}
 @media(max-width:960px){main{grid-template-columns:1fr 1fr}main aside:first-child{grid-column:1/-1;grid-row:2}nav{grid-template-columns:1fr 1fr}canvas{max-width:320px}}
 @media(max-width:620px){main{display:flex;flex-direction:column}main aside:first-child{order:3}canvas{max-width:220px}}
 </style>
-<header><div class="row"><b>JARVIS</b><em>MARK X</em></div><div class="row">
+<header><div class="row"><b>JARVIS</b><em>MARK X 3.1</em></div><div class="row">
 <select id="mode" aria-label="Execution mode"><option>Assist</option><option>Guide</option><option>Autopilot</option></select>
 <button id="web">Private · Web off</button><button id="lock">Lock</button><button onclick="el('settings').showModal()">Settings</button><button onclick="send('quit')">Exit</button></div></header>
 <main><aside><h2>System pulse</h2><div id="metrics"></div><small id="net">Collecting telemetry</small><hr>
@@ -36,13 +36,19 @@ dialog::backdrop{background:#010b15bf}pre{white-space:pre-wrap;overflow-wrap:any
 <h1 id="state">Ready</h1><div class="row"><button id="mic">Mic off</button><button id="cam">Camera off</button><button id="speech">Voice off</button><button onclick="el('help').showModal()">Commands</button></div></section>
 <aside><div class="title"><h2>Live activity</h2><small id="count">STANDBY</small></div><ol id="steps"></ol>
 <div id="log" aria-live="polite"><div>Welcome back. Try “diagnose” to see memory, processes and storage.</div></div>
-<hr><div class="row"><button onclick="send('replay')">Replay</button><button onclick="el('log').replaceChildren()">Clear view</button></div></aside></main>
+<hr><div class="row"><button onclick="send('replay')">Replay</button><button id="retry" hidden onclick="send('retry')">Retry</button><button id="clear" onclick="send('clear')">Clear context</button></div></aside></main>
+<div class="row" id="tools" style="padding:0 3vw 10px;justify-content:center"><small>QUICK ACTIONS</small></div>
 <footer><input id="entry" aria-label="Command" placeholder="Ask Jarvis or enter a command…" autocomplete="off"><button class="primary" id="go">Run ↵</button>
 <button onclick="send('pause')">Pause</button><button onclick="send('resume')">Resume</button><button onclick="send('take')">Take control</button><button class="danger" onclick="send('stop')">Stop · Esc</button></footer>
 <dialog id="confirm"><h2>Review this step</h2><pre id="preview"></pre><div class="row"><button class="primary" id="approve">Allow once</button><button class="danger" onclick="send('stop')">Cancel task</button></div></dialog>
 <dialog id="settings"><h2>Private vault</h2><p>Use the same passphrase each time. There is no recovery key. Close Jarvis to end the session.</p>
 <input type="password" id="pass" autocomplete="off" placeholder="10+ characters"><button id="unlock">Create or unlock</button><hr><h2>Phone controls</h2><label><input type="checkbox" onchange="send('phone',this.checked)"> Telegram pause and stop · requires Web and configured bot</label><h2>Disable actions for this session</h2><div id="perms"></div><button onclick="this.parentNode.close()">Close</button></dialog>
-<dialog id="help"><h2>Command examples</h2><pre>health then processes then storage
+<dialog id="help"><h2>Command examples</h2><pre>Web • open example.org then links
+follow 2   •   tabs   •   tab 1   •   findtext Linux
+down   •   up   •   play   •   pausemedia
+readpage   •   highlights   •   about Explain in Hindi
+quiz   •   answer A   •   score
+health then processes then storage
 linux lab   •   lesson   •   security mode
 developer mode   •   diff   •   files   •   graphics
 server   •   compare https://python.org https://docs.python.org
@@ -70,6 +76,12 @@ const el=id=>document.getElementById(id), q=[],send=(k,v=null)=>q.push([k,v])
 let camera=false,ticket=0,privateMode=true,mic=false,speaker=false,level=0,previous=null,busy=false
 function log(t){let box=el('log'),item=document.createElement('div');item.textContent=t;box.append(item);if(box.children.length>70)box.firstChild.remove();box.scrollTop=box.scrollHeight}
 function submit(t){if(!t.trim()||busy)return;send('run',t);el('entry').value=''}
+const actions={'Setup check':'checkup','Tabs':'tabs','Links':'links','Read page':'readpage','Find…':'findtext ','Key points':'highlights','Ask about…':'about ','Linux quiz':'quiz','Score':'score'}
+for(const [name,cmd] of Object.entries(actions)){
+ const b=document.createElement('button');b.textContent=name
+ b.onclick=()=>{if(cmd.endsWith(' ')){el('entry').value=cmd;el('entry').focus()}else submit(cmd)}
+ el('tools').append(b)
+}
 el('entry').onkeydown=e=>{if(e.key==='Enter')submit(e.target.value)}
 el('go').onclick=()=>submit(el('entry').value)
 el('mode').onchange=e=>send('mode',e.target.value)
@@ -82,7 +94,7 @@ el('unlock').onclick=()=>{send('unlock',el('pass').value);el('pass').value='';el
 el('approve').onclick=()=>{send('approve',ticket);el('confirm').close()}
 el('confirm').oncancel=()=>send('stop')
 document.addEventListener('keydown',e=>{if(e.key==='Escape')send('stop')})
-for(let name of ['notepad','calculator','paint','files','organize','document','screen','guide','research','search','youtube','open','server','compare','explorer','file explorer']){
+for(let name of ['notepad','calculator','paint','files','organize','document','screen','guide','research','search','youtube','open','server','compare','explorer','file explorer','follow','readpage','tab','tabs','findtext','links','play','pausemedia']){
  let l=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.value=name;l.append(c,' '+name);el('perms').append(l);l.style.display='inline-block';l.style.marginRight='12px'
 }
 el('perms').onchange=()=>send('disabled',Array.from(document.querySelectorAll('#perms :checked'),c=>c.value))
@@ -102,6 +114,8 @@ function metrics(v){
 window.exchange=events=>{
  for(let [k,v] of events){
  if(k==='metrics')metrics(v)
+ if(k==='retry'){el('retry').hidden=!v;el('retry').textContent=v}
+ if(k==='cleared'){el('log').replaceChildren();el('steps').replaceChildren();el('count').textContent='STANDBY';log('Chat and reading context cleared. Saved notes and browser tabs remain.')}
  if(k==='line'||k==='result')log(v)
  if(k==='heard')submit(v)
  if(k==='level')level=v
@@ -114,7 +128,7 @@ window.exchange=events=>{
  if(k==='approval'){if(v){el("settings").close();el("help").close();ticket=v[0];el('preview').textContent=v[1];el('confirm').showModal()}else el('confirm').close()}
  if(k==='finished')busy=false
  }
- for(let id of ['mode','web','go','unlock'])el(id).disabled=busy
+ for(let id of ['mode','web','go','unlock','retry','clear'])el(id).disabled=busy
  return q.splice(0)
 }
 const c=document.querySelector('canvas').getContext('2d'),pi=Math.PI

@@ -1,4 +1,4 @@
-# JARVIS • Mark X 3.0 alpha
+# JARVIS • Mark X 3.1 alpha
 
 A Windows-first personal workspace. This branch has two separate launchers. Mark X uses a local HTML dashboard controlled by Python and Playwright. Classic retains the earlier Tk assistant and cloud integrations. Their settings, features and privacy boundaries differ.
 
@@ -12,6 +12,16 @@ A Windows-first personal workspace. This branch has two separate launchers. Mark
 ## Windows setup wizard
 
 The Windows test job builds an unsigned Inno Setup installer from markx.iss and attaches it with a dashboard screenshot under Actions → tests → Artifacts. It installs Mark X for the current user, including Start menu shortcuts. Python 3.11 and internet access for the initial dependency download are still needed. Classic is only included in the source archive. The uninstaller leaves user data, .env and the local Python environment in place. Back up the vault before removing them.
+
+## New in 3.1
+
+- Start with **Setup check** or `checkup` to check local components. A detected package or port is not a hardware test.
+- Enable Web, then try `open https://www.python.org then links`. Use `follow 2` to open a numbered HTTPS link after checking its destination. Up to twelve links are listed. Refresh the list if the page changed. No form submission or account actions are automated.
+- Use `tabs`, then `tab 1` to select a Mark X tab. Commands target the selected page, not whichever window happens to be in front. Try `findtext Documentation`, `down`, `up`, `play` or `pausemedia`. Playback depends on a visible HTML media element and browser permissions.
+- Use `readpage` or `document PATH` followed by `highlights` for four locally ranked sentences. Ask `about Explain in Hindi` with local Ollama for questions about that snapshot. Read the page again after navigation. Clear context clears the text snapshot, local chat history, replay and retry. Tabs, saved vault notes and quiz results stay available.
+- Hindi and Hinglish examples include `पेज पढ़ो`, `links dikhao`, `pehla link kholo`, `neeche karo`, `iska matlab`. Optional voice input accepts “Jarvis pause” and “Jarvis resume”.
+- Start `quiz`, submit `answer C`, ask for `score`, then run `quiz` again. Eight Linux questions cycle with explanations and a review list kept for this session.
+- Retry is available after selected read-only failures. It retries the failed step and remaining steps, checking permissions again. Starting a different plan clears the retry option. A stopped task is never automatically resumed.
 
 ## What works in Mark X
 

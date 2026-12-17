@@ -53,6 +53,7 @@ class Session:
         self.fired={}
         self.voice=False
         self.last=""
+        self.retry=None
         self.ticket=0
         self.speaker=False
         self.mode="Assist"
@@ -97,10 +98,12 @@ class Session:
         self.ticket+=1
         self.jobs.put((text,unlock))
     def allow(self,label):
+        self.ticket+=1
         self.approval.clear()
         self.waiting=True
         self.emit("approval",[self.ticket,label])
         try:
+            self.check()
             if not self.approval.wait(90): raise InterruptedError()
             self.check()
         finally:
@@ -129,11 +132,18 @@ class Session:
                 self.emit("finished",True)
     def run(self,text):
         self.emit("state","Planning")
-        sequence=plan(text,self.vault.data["skills"])
+        retry=self.retry
+        self.retry=None
+        self.emit("retry","")
+        if text is None:
+            if not retry: raise ValueError("No failed step to retry")
+            text,sequence=retry
+        else:
+            sequence=plan(text,self.vault.data["skills"])
         titles=[LABELS[k] for k,v in sequence]
         self.emit("plan",titles)
         if self.mode=="Guide":
-            for k,v in sequence: self.emit("line",self.actions.preview(k,v))
+            for k,v in sequence: self.emit("line",self.actions.preview(k,v) if k!="follow" else "Review link "+v)
             self.emit("state","Preview")
             return
         if self.private and any(k in NETWORK for k,v in sequence): raise ValueError("Private mode is on. Enable Web to visit a site.")
@@ -152,15 +162,25 @@ class Session:
             self.emit("state","Working")
             if self.overlay and k in NETWORK|{"files","app","organize","undo"}:
                 self.overlay.put(f"{i+1}/{len(sequence)}  •  {LABELS[k]}")
-            result=self.actions.execute(k,v)
+            try:
+                result=self.actions.execute(k,v)
+                if not result: raise ValueError("Empty result")
+            except InterruptedError:
+                raise
+            except Exception:
+                if k in {"health","processes","storage","graphics","linux","developer","security","system","diff","readpage","links","findtext","tabs","highlights","about","summary","ask","translate","document","score","lesson"}:
+                    self.retry=(text,sequence[i:])
+                    self.emit("retry",f"Retry {i+1}/{len(sequence)} • {LABELS[k]}")
+                raise
             if k in NETWORK|{"app","files"}:
                 for _ in range(24):
                     self.check()
                     time.sleep(.1)
             self.check()
-            if not result: raise ValueError("Empty result")
+            if k in {"readpage","research","document"}: self.actions.source=result
+            elif k in {"open","search","youtube","tab","follow"}: self.actions.source=""
             self.actions.last=result
-            self.emit("result",masked(result) if k in {"screen","memory","document","research","ask","summary","translate","compare"} else result)
+            self.emit("result",masked(result) if k in {"screen","memory","document","research","ask","summary","translate","compare","about","highlights","readpage","findtext","tabs","links"} else result)
             self.emit("done",i)
         self.last=text
         self.emit("state","Complete")
@@ -190,7 +210,9 @@ class Session:
                 segments,_=model.transcribe(io.BytesIO(wav),beam_size=1)
                 msg=" ".join(s.text for s in segments).strip().lower().strip(".,!। ")
                 if not self.voice: break
-                if msg in ("stop","jarvis stop","ruk jao","रुक जाओ","जार्विस रुक जाओ"): self.control("stop")
+                if msg in ("jarvis pause","जार्विस रुको","jarvis pause task"): self.control("pause")
+                elif msg in ("jarvis resume","जार्विस जारी रखो"): self.control("resume")
+                elif msg in ("stop","jarvis stop","ruk jao","रुक जाओ","जार्विस रुक जाओ"): self.control("stop")
                 elif msg.startswith(("jarvis ","जार्विस ")) and not self.busy:
                     self.emit("heard",msg)
         except Exception as e:
@@ -245,6 +267,13 @@ def run():
                 for key,arg in requests:
                     if key in ("run","unlock","replay"):
                         session.submit(session.last if key=="replay" else arg,key=="unlock")
+                    elif key=="retry": session.submit(None)
+                    elif key=="clear" and not session.busy:
+                        session.actions.source=session.actions.last=session.last=""
+                        session.actions.history.clear()
+                        session.retry=None
+                        session.emit("retry","")
+                        session.emit("cleared",True)
                     elif key=="phone": session.phone=arg
                     elif key=="camera" and not session.locked:
                         session.camera=not session.camera
