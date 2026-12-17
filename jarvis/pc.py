@@ -65,7 +65,7 @@ def open_app(name: str) -> str:
         lnk = _find_start_menu(key)
         if lnk:
             os.startfile(str(lnk)); return f"Opened {lnk.stem}"
-        subprocess.Popen(f'start "" "{name}"', shell=True)
+        return "Could not open unrecognized app."
         return f"Tried to open {name} (not sure it exists)"
     except Exception as e:
         return f"Could not open {name}: {e}"
@@ -294,7 +294,7 @@ SAFE_CMDS = ("dir", "ipconfig", "whoami", "hostname", "systeminfo", "ver", "echo
 def run_shell_command(command: str) -> str:
     """Run a Windows command (cmd/PowerShell syntax) and return its output. Asks permission unless it is a harmless read-only command."""
     c = command.strip()
-    if not c.lower().startswith(SAFE_CMDS) and not confirm(f"Ye command chalaoon? {c[:120]}"):
+    if c.lower() not in SAFE_CMDS or not confirm(f"Run diagnostic? {c}"):
         return "User said no. Command not run."
     try:
         r = subprocess.run(c, shell=True, capture_output=True, timeout=90, text=True, errors="replace")
@@ -530,7 +530,7 @@ def gui_task(goal: str, max_steps: int = 14) -> str:
     import pyautogui
     history = []
     for step in range(max_steps):
-        if _locked(): return "Stopped: PC control was locked."
+        if _locked() or agent._stopped(): return "Stopped: PC control interrupted."
         q = (f'You control a Windows PC like a human. GOAL: "{goal}". Steps done so far: {history[-6:] or "none"}. '
              'Look at the screenshot and choose ONE next action. Reply ONLY JSON: '
              '{"action":"click|double_click|type|key|scroll|wait|done|fail","x":0-1000,"y":0-1000,"text":"","keys":"enter or ctrl+s etc","amount":-5,"what":"short description of the target","risky":true/false}. '
@@ -539,6 +539,7 @@ def gui_task(goal: str, max_steps: int = 14) -> str:
             d, (w, h) = _screen_json(q)
         except Exception as e:
             return f"Vision problem: {e}"
+        if _locked() or agent._stopped(): return "Stopped: PC control interrupted."
         a = (d.get("action") or "fail").lower(); what = d.get("what", "")
         if a == "done": return f"Done: {goal}. Steps taken: {len(history)}."
         if a == "fail": return f"Could not finish: {what}. Steps taken: {len(history)}."
@@ -839,7 +840,7 @@ def start_clipboard_watch():
 
 def clipboard_history(action: str = "list", index: int = 0) -> str:
     """Clipboard history: action 'list' shows recent copied items, 'copy' copies item number <index> back (1 = latest). Starts remembering everything you copy while Jarvis runs."""
-    start_clipboard_watch()
+    if config._b("CLIPBOARD_HISTORY"): start_clipboard_watch()
     h = json.loads(CLIP_HIST.read_text("utf-8")) if CLIP_HIST.exists() else []
     if action == "copy" and index > 0:
         if index > len(h): return "Itna purana clipboard item nahi hai."
@@ -968,10 +969,11 @@ def _wrap(fn):
     @functools.wraps(fn)
     def inner(*a, **k):
         from . import bus
-        if bus.locked and fn.__name__ in CONTROL:
+        if fn.__name__ in {"create_new_tool","self_heal","apply_update","send_whatsapp"}: return "Disabled. Use manual review."
+        if (bus.locked or bus.stop) and fn.__name__ != "stop_everything":
             return "PC control is LOCKED by the user (HUD switch). Tell him to switch it to ARMED."
         arg = ", ".join([repr(x)[:40] for x in a] + [f"{kk}={repr(v)[:40]}" for kk, v in k.items()])
-        bus.log("tool", f"{fn.__name__}({arg})")
+        bus.log("tool", fn.__name__)
         try: extras.record_call(fn.__name__, k)
         except Exception: pass
         try:
@@ -980,7 +982,7 @@ def _wrap(fn):
             res = f"ERROR: {type(e).__name__}: {e}"
             extras._log_err(f"{fn.__module__.split('.')[-1]}.py {fn.__name__}: {e}")
         try:
-            with open(AUDIT, "a", encoding="utf-8") as f: f.write(f"{time.strftime('%Y-%m-%d %H:%M:%S')} {fn.__name__}({arg}) -> {str(res)[:120]}\n")
+            with open(AUDIT, "a", encoding="utf-8") as f: f.write(f"{time.strftime('%Y-%m-%d %H:%M:%S')} {fn.__name__}\n")
         except Exception: pass
         return res
     return inner
@@ -989,5 +991,6 @@ _seen = set(); TOOLS = []
 for _f in _RAW:
     if _f.__name__ not in _seen: _seen.add(_f.__name__); TOOLS.append(_wrap(_f))
 
-try: extras.load_plugins()
+try:
+    if config._b("TRUST_LOCAL_PLUGINS"): extras.load_plugins()
 except Exception: pass

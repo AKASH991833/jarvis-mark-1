@@ -1,0 +1,15 @@
+python-dotenv>=1
+psutil>=5.9
+requests>=2.31
+cryptography>=42
+playwright>=1.45
+pywinauto>=0.6.8; sys_platform=="win32"
+pyautogui>=0.9.54
+pyttsx3>=2.90
+pypdf>=5
+python-docx>=1.1
+openpyxl>=3.1
+pytesseract>=0.3.13
+Pillow>=10
+numpy>=1.24
+sounddevice>=0.4.6

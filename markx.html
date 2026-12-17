@@ -1,0 +1,134 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JARVIS • Mark X</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 49% 40%,#0b2535,#050f19 57%,#050c14);color:#dfedf7;font:15px 'Segoe UI',sans-serif;min-height:100vh;--accent:#57e5ff;--edge:#21394b;--muted:#91acbf}
+header,footer,.row,.title,nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header,.title{justify-content:space-between}header,footer{padding:16px 3vw;border-bottom:1px solid var(--edge)}
+b{letter-spacing:4px}em,small,.tag,label{font:12px Consolas,monospace;letter-spacing:1.3px;color:var(--muted)}em,.tag{color:var(--accent)}
+button,input,select{border:1px solid #2c485b;background:#0c2030;color:#cee1ec;border-radius:8px;padding:10px 13px;font:inherit}
+button,select{cursor:pointer}button:hover,button:focus,select:focus,input:focus{outline:1px solid var(--accent)}button:disabled,select:disabled{opacity:.45;cursor:default}
+.primary{background:var(--accent);color:#031621;font-weight:700}.danger{color:#ffa59b;border-color:#884740;background:#301c25}
+main{display:grid;grid-template-columns:22% minmax(0,1fr) 29%;gap:2vw;padding:24px 3vw 12px}
+aside{padding:18px;border-radius:15px;background:#091724c9;border:1px solid var(--edge);min-width:0}
+h2{font-size:16px;margin:0 0 15px}aside button{font-size:14px}nav{display:grid;grid-template-columns:1fr;gap:6px}nav button{text-align:left;background:transparent;border-color:transparent;padding:8px}
+nav button:hover{background:#13334a}.metric{margin-bottom:14px}progress{width:100%;height:6px;accent-color:#53dce5}
+hr{border:0;border-bottom:1px solid var(--edge);margin:17px 0}
+section{text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0}
+canvas{width:min(100%,51vh);aspect-ratio:1}h1{font-weight:400;letter-spacing:-1px;font-size:30px;margin:0 0 12px}
+#log{height:clamp(210px,39vh,570px);overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.6 Consolas,monospace;color:#bad1e0}
+#log div{padding:10px 0;border-bottom:1px solid var(--edge)}#log div:last-child{color:#ebfaff}
+ol{padding-left:23px;max-height:120px;overflow:auto;color:var(--muted)}li{padding:4px}.active{color:#ffcd80}.done{color:#6ce5bc}
+footer{border:0;padding-top:8px;justify-content:center}#entry{flex:1;min-width:140px;background:#061522;padding:15px}
+dialog{border:1px solid #3a738c;padding:25px;background:#0b1e2c;color:white;border-radius:16px;width:min(620px,95vw)}
+dialog::backdrop{background:#010b15bf}pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:50vh;overflow:auto;line-height:1.7}
+#settings label{display:block;margin:12px 0}#settings input[type=password]{width:100%}#clock{color:#b9d4e4}
+@media(max-width:960px){main{grid-template-columns:1fr 1fr}main aside:first-child{grid-column:1/-1;grid-row:2}nav{grid-template-columns:1fr 1fr}canvas{max-width:320px}}
+@media(max-width:620px){main{display:flex;flex-direction:column}main aside:first-child{order:3}canvas{max-width:220px}}
+</style>
+<header><div class="row"><b>JARVIS</b><em>MARK X</em></div><div class="row">
+<select id="mode" aria-label="Execution mode"><option>Assist</option><option>Guide</option><option>Autopilot</option></select>
+<button id="web">Private · Web off</button><button id="lock">Lock</button><button onclick="el('settings').showModal()">Settings</button><button onclick="send('quit')">Exit</button></div></header>
+<main><aside><h2>System pulse</h2><div id="metrics"></div><small id="net">Collecting telemetry</small><hr>
+<h2>Workspaces</h2><nav id="shortcuts"></nav></aside>
+<section><small id="clock"></small><canvas width="850" height="850" aria-label="Rotating 3D particle core"></canvas>
+<h1 id="state">Ready</h1><div class="row"><button id="mic">Mic off</button><button id="cam">Camera off</button><button id="speech">Voice off</button><button onclick="el('help').showModal()">Commands</button></div></section>
+<aside><div class="title"><h2>Live activity</h2><small id="count">STANDBY</small></div><ol id="steps"></ol>
+<div id="log" aria-live="polite"><div>Welcome back. Try “diagnose” to see memory, processes and storage.</div></div>
+<hr><div class="row"><button onclick="send('replay')">Replay</button><button onclick="el('log').replaceChildren()">Clear view</button></div></aside></main>
+<footer><input id="entry" aria-label="Command" placeholder="Ask Jarvis or enter a command…" autocomplete="off"><button class="primary" id="go">Run ↵</button>
+<button onclick="send('pause')">Pause</button><button onclick="send('resume')">Resume</button><button onclick="send('take')">Take control</button><button class="danger" onclick="send('stop')">Stop · Esc</button></footer>
+<dialog id="confirm"><h2>Review this step</h2><pre id="preview"></pre><div class="row"><button class="primary" id="approve">Allow once</button><button class="danger" onclick="send('stop')">Cancel task</button></div></dialog>
+<dialog id="settings"><h2>Private vault</h2><p>Use the same passphrase each time. There is no recovery key. Close Jarvis to end the session.</p>
+<input type="password" id="pass" autocomplete="off" placeholder="10+ characters"><button id="unlock">Create or unlock</button><hr><h2>Disable actions for this session</h2><div id="perms"></div><button onclick="this.parentNode.close()">Close</button></dialog>
+<dialog id="help"><h2>Command examples</h2><pre>health then processes then storage
+linux lab   •   lesson   •   security mode
+developer mode   •   diff   •   files
+notepad kholo aur calculator kholo
+search Mumbai Linux jobs
+research https://www.python.org
+youtube Linux basics
+document C:\Users\Akash\Documents\notes.pdf
+summary   •   translate to Hindi: Welcome
+ask Explain LVM   •   screen   •   guide Settings
+monitor   •   wait 5 then health
+
+With the vault unlocked
+learn topic = Linux    •    memory    •    forget topic
+teach morning = health then storage
+schedule 09:30 morning   •   schedules
+run morning   •   workflows   •   organize   •   undo
+
+Guide previews steps. Assist asks before external actions.
+Autopilot still confirms sensitive steps.
+Local chat needs Ollama. Screen tools need Tesseract.
+Stop cancels pending steps. An active call may finish.</pre><button onclick="this.parentNode.close()">Close</button></dialog>
+<script>
+const el=id=>document.getElementById(id), q=[],send=(k,v=null)=>q.push([k,v])
+let camera=false,ticket=0,privateMode=true,mic=false,speaker=false,level=0,previous=null,busy=false
+function log(t){let box=el('log'),item=document.createElement('div');item.textContent=t;box.append(item);if(box.children.length>70)box.firstChild.remove();box.scrollTop=box.scrollHeight}
+function submit(t){if(!t.trim()||busy)return;send('run',t);el('entry').value=''}
+el('entry').onkeydown=e=>{if(e.key==='Enter')submit(e.target.value)}
+el('go').onclick=()=>submit(el('entry').value)
+el('mode').onchange=e=>send('mode',e.target.value)
+el('web').onclick=e=>{privateMode=!privateMode;send('private',privateMode);e.target.textContent=privateMode?'Private · Web off':'Web enabled'}
+el('mic').onclick=()=>{mic=!mic;send('voice');el('mic').textContent=mic?'Mic on':'Mic off'}
+el('cam').onclick=()=>{camera=!camera;send('camera');el('cam').textContent=camera?'Camera on':'Camera off'}
+el('speech').onclick=()=>{speaker=!speaker;send('speaker',speaker);el('speech').textContent=speaker?'Voice on':'Voice off'}
+el('lock').onclick=()=>send('lock')
+el('unlock').onclick=()=>{send('unlock',el('pass').value);el('pass').value='';el('settings').close()}
+el('approve').onclick=()=>{send('approve',ticket);el('confirm').close()}
+el('confirm').oncancel=()=>send('stop')
+document.addEventListener('keydown',e=>{if(e.key==='Escape')send('stop')})
+for(let name of ['notepad','calculator','paint','files','organize','document','screen','guide','research','search','youtube','open']){
+ let l=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.value=name;l.append(c,' '+name);el('perms').append(l);l.style.display='inline-block';l.style.marginRight='12px'
+}
+el('perms').onchange=()=>send('disabled',Array.from(document.querySelectorAll('#perms :checked'),c=>c.value))
+for(let [title,key] of Object.entries({'System diagnostics':'diagnose','Linux lab':'linux lab','Developer · Git':'developer mode','Firewall & processes':'security mode','Open Downloads':'files','Sort Downloads':'organize','Undo file moves':'undo','Saved memory':'memory'})){
+ let b=document.createElement('button');b.textContent=title;b.onclick=()=>submit(key);el('shortcuts').append(b)
+}
+function metrics(v){
+ el('metrics').replaceChildren()
+ for(let key of ['cpu','ram','disk','battery']){
+ if(v[key]==null)continue
+ let d=document.createElement('div');d.className='metric';d.innerHTML='<div class="title"><small>'+key.toUpperCase()+'</small>'+v[key]+'%</div><progress max="100" value="'+v[key]+'"></progress>';el('metrics').append(d)
+ }
+ let t=Date.now()
+ if(previous){let speed=k=>Math.max(0,Math.round((v[k]-previous[k])/(t-previous.t)));el('net').textContent='↓ '+speed('rx')+'   ↑ '+speed('tx')+' KB/s'}
+ previous={...v,t};el('clock').textContent=new Date().toLocaleTimeString()
+}
+window.exchange=events=>{
+ for(let [k,v] of events){
+ if(k==='metrics')metrics(v)
+ if(k==='line'||k==='result')log(v)
+ if(k==='heard')submit(v)
+ if(k==='level')level=v
+ if(k==='camera'){camera=v;el('cam').textContent=v?'Camera on':'Camera off'}
+ if(k==='mic'){mic=v;el('mic').textContent=v?'Mic on':'Mic off'}
+ if(k==='lock')el('lock').textContent=v?'Unlock PC control':'Lock'
+ if(k==='state'){el('state').textContent=v;document.body.style.setProperty('--accent',({Working:'#ffc576',Planning:'#ba99ff',Complete:'#64f0b5',Error:'#ff877d',Paused:'#d4c0fa'})[v]||'#57e5ff')}
+ if(k==='plan'){busy=true;el('steps').replaceChildren();for(let title of v){let li=document.createElement('li');li.textContent=title;el('steps').append(li)}el('count').textContent='0 / '+v.length}
+ if(k==='step'||k==='done'){el('steps').children[v].className=k==='step'?'active':'done';if(k==='done')el('count').textContent=(v+1)+' / '+el('steps').children.length}
+ if(k==='approval'){if(v){ticket=v[0];el('preview').textContent=v[1];el('confirm').showModal()}else el('confirm').close()}
+ if(k==='finished')busy=false
+ }
+ for(let id of ['mode','web','go','unlock'])el(id).disabled=busy
+ return q.splice(0)
+}
+const c=document.querySelector('canvas').getContext('2d'),pi=Math.PI
+function draw(ms){
+ let t=ms*.0006,col=getComputedStyle(document.body).getPropertyValue('--accent').trim()
+ c.clearRect(0,0,850,850);c.save();c.translate(425,425);c.strokeStyle=c.fillStyle=col
+ for(let n=0;n<120;n++){c.rotate(pi/60);c.globalAlpha=n%5?.23:.75;c.fillRect(350,0,n%5?8:22,3)}
+ for(let n=0;n<6;n++){c.save();c.rotate(t*(n%2?-1:1)+n);c.globalAlpha=.25+n*.1;c.lineWidth=n%2?3:8;c.beginPath();c.arc(0,0,264+n*13,0,pi*(.54+n*.14));c.stroke();c.restore()}
+ for(let i=0;i<1500;i++){
+ let y=1-i/750,r=Math.sqrt(1-y*y),a=i*2.39996+t,x=r*Math.cos(a),z=r*Math.sin(a),p=212*(1+level*.2)/(1-z*.25)
+ c.globalAlpha=.16+.77*(z+1)/2;c.fillRect(x*p,(y*.9-z*.435)*p,2.9+z,2.9+z)
+ }
+ c.globalAlpha=.92;c.shadowBlur=24;c.shadowColor=col
+ for(let i=-32;i<=32;i++){let h=5+(1+Math.sin(i*.48+t*7))*(12+level*70)*Math.exp(-i*i/390);c.fillRect(i*5,-h,3,h*2)}
+ c.restore();level*=.95;requestAnimationFrame(draw)
+}
+requestAnimationFrame(draw)
+</script></html>
