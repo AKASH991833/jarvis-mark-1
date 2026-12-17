@@ -127,6 +127,14 @@ class Core(unittest.TestCase):
             page.evaluate("exchange([['plan',['System']],['approval',[3,'Continue?']]])")
             page.get_by_text("Allow once").click()
             self.assertEqual(page.evaluate("exchange([])"),[["approve",3]])
+            s=Session(self.root)
+            s.mode="Autopilot"
+            s.run("health then processes")
+            events=list(s.events.queue)
+            page.evaluate("ev => exchange(ev)",[["metrics",vitals()],*events])
+            self.assertEqual(page.locator("#count").inner_text(),"2 / 2")
+            self.assertIn("RAM",page.locator("#log").inner_text())
+            page.screenshot(path="dashboard-preview.png",full_page=True)
             b.close()
 
 class OptionalFeatures(unittest.TestCase):

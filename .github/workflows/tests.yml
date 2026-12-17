@@ -21,3 +21,20 @@ jobs:
         shell: bash
       - name: Run offline tests
         run: python -m unittest discover -s tests -v
+      - name: Build Windows setup
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $compiler = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (!(Test-Path $compiler)) {
+            choco install innosetup -y --no-progress
+          }
+          & $compiler markx.iss
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'Windows'
+        with:
+          name: Jarvis-Mark-X-Windows
+          path: |
+            dist/Jarvis-Mark-X-Setup.exe
+            dashboard-preview.png
+          if-no-files-found: error

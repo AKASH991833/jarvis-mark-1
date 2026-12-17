@@ -9,6 +9,10 @@ A Windows-first personal workspace. This branch has two separate launchers. Mark
 3. Double-click `run_markx.bat`. Keep the launcher running. Opening markx.html alone only displays the interface.
 4. Try `health then processes`, then `diagnose`. In Assist, approve each external step in the dashboard. The default Web switch is off. Enable it for `search linux interview questions` or `research https://www.python.org`.
 
+## Windows setup wizard
+
+The Windows test job builds an unsigned Inno Setup installer from markx.iss and attaches it with a dashboard screenshot under Actions → tests → Artifacts. It installs Mark X for the current user, including Start menu shortcuts. Python 3.11 and internet access for the initial dependency download are still needed. Classic is only included in the source archive. The uninstaller leaves user data, .env and the local Python environment in place. Back up the vault before removing them.
+
 ## What works in Mark X
 
 - Guide previews steps. Assist asks before external actions. Autopilot is limited to listed actions. Reading documents or screen text, moving files, scheduling and writing memory always require review. The Lock button blocks new actions. Exit to end the vault session.
@@ -27,7 +31,7 @@ A Windows-first personal workspace. This branch has two separate launchers. Mark
 
 Run `python -m unittest discover -s tests -v` with dependencies installed. Set MARKX_UI_TEST=1 for the Playwright dashboard test. Verify mic, gestures, overlays, window matching, multi-monitor scaling and shortcuts on real Windows hardware before relying on them.
 
-This alpha does not integrate every Classic tool into Mark X. No general-purpose autonomous desktop agent, arbitrary remote shell, packaged EXE, dedicated mobile client or full-duplex conversation yet. Mark X supports a restricted Telegram control channel.
+This alpha does not integrate every Classic tool into Mark X. No general-purpose autonomous desktop agent, arbitrary remote shell, dedicated mobile client or full-duplex conversation yet. Mark X supports a restricted Telegram control channel.
 
 ## Classic compatibility
 
