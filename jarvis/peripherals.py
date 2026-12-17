@@ -87,3 +87,30 @@ def terminal(command,check,emit,cwd):
             process.kill()
             process.wait()
         process.stdout.close()
+
+def phone_control(message,owner,since):
+    """Only accept a fresh private message from the configured user."""
+    chat=message.get("chat",{})
+    if not owner or chat.get("type")!="private": return None
+    if str(chat.get("id"))!=owner or str(message.get("from",{}).get("id"))!=owner: return None
+    if message.get("date",0)<max(since,time.time()-60): return None
+    return {"/stop":"stop","/pause":"pause","/take":"take"}.get(message.get("text",""))
+
+def phone_listener(session):
+    from .remote import _poll, OWNER, TOKEN
+    if not OWNER() or not TOKEN():
+        while not session.phone and not session.closing: time.sleep(.5)
+        session.emit("line","Set TELEGRAM_CHAT_ID and TELEGRAM_BOT_TOKEN before enabling phone controls")
+        return
+    since=int(time.time())
+    while not session.closing:
+        if session.private or not session.phone:
+            since=int(time.time())
+            time.sleep(.5)
+            continue
+        for update in _poll(timeout=5):
+            action=phone_control(update.get("message",{}),OWNER(),since)
+            if action and session.phone and not session.private:
+                session.control(action)
+                session.emit("line","Phone • "+action)
+        time.sleep(.5)

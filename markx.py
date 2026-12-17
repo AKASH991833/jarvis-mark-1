@@ -47,6 +47,7 @@ class Session:
         self.overlay=overlay
         self.vault=Vault(folder/"markx.enc")
         self.actions=Actions(self.vault,self.check,self.emit)
+        self.phone=False
         self.camera=False
         self.closing=False
         self.fired={}
@@ -69,6 +70,10 @@ class Session:
             self.locked=not self.locked
             self.emit("lock",self.locked)
             if not self.locked: return
+            self.voice=False
+            self.camera=False
+            self.emit("mic",False)
+            self.emit("camera",False)
         if key in ("take","stop","lock"):
             self.cancel.set()
             self.pause.clear()
@@ -140,6 +145,9 @@ class Session:
             if k in PROTECTED or (self.mode=="Assist" and k not in LOCAL):
                 if self.overlay: self.overlay.put("")
                 self.allow(preview)
+                if k in {"screen","guide","monitor"}:
+                    self.emit("line","Switch to your target window now • 4 seconds")
+                    for _ in range(40): self.check(); time.sleep(.1)
             self.check()
             self.emit("state","Working")
             if self.overlay and k in NETWORK|{"files","app","organize","undo"}:
@@ -152,7 +160,7 @@ class Session:
             self.check()
             if not result: raise ValueError("Empty result")
             self.actions.last=result
-            self.emit("result",masked(result) if k in {"screen","memory","document","research","ask","summary","translate"} else result)
+            self.emit("result",masked(result) if k in {"screen","memory","document","research","ask","summary","translate","compare"} else result)
             self.emit("done",i)
         self.last=text
         self.emit("state","Complete")
@@ -199,7 +207,8 @@ def run():
         overlay=mp.Process(target=panel,args=(commands,updates),daemon=True)
         overlay.start()
     session=Session(config.DATA_DIR,updates if overlay else None)
-    from jarvis.peripherals import watch,gestures
+    from jarvis.peripherals import watch,gestures,phone_listener
+    threading.Thread(target=phone_listener,args=(session,),daemon=True).start()
     threading.Thread(target=watch,args=(session,),daemon=True).start()
     if WINDOWS:
         def hotkey():
@@ -236,10 +245,11 @@ def run():
                 for key,arg in requests:
                     if key in ("run","unlock","replay"):
                         session.submit(session.last if key=="replay" else arg,key=="unlock")
-                    elif key=="camera":
+                    elif key=="phone": session.phone=arg
+                    elif key=="camera" and not session.locked:
                         session.camera=not session.camera
                         if session.camera: threading.Thread(target=gestures,args=(session,),daemon=True).start()
-                    elif key=="voice":
+                    elif key=="voice" and not session.locked:
                         if not session.voice:
                             session.voice=True
                             threading.Thread(target=session.listen,daemon=True).start()

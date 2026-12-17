@@ -18,7 +18,7 @@ A Windows-first personal workspace. This branch has two separate launchers. Mark
 - Settings opens a passphrase-protected local vault in data/markx.enc. Use a unique passphrase of at least ten characters. No recovery service. Use one instance at a time. Try `learn topic = Linux`, `memory`, `forget topic`, `teach morning = health then processes`, `run morning`, `schedule 09:30 morning`, `schedules`. Local diagnostic schedules use the PC clock while the app is open, idle and unlocked. Forgetting a workflow removes its schedule. Replay repeats the last successful request.
 - `organize` previews supported files in the home Downloads folder. It skips existing destinations. Requires a filesystem supporting hard links, e.g. NTFS. `undo` restores the last batch if paths are unchanged. Undo before sorting again. Keep backups. The journal cannot protect against a crash during a move.
 - `document C:\Users\Akash\Documents\notes.pdf` extracts up to ten PDF pages. DOCX paragraphs, first 50 rows of the active Excel sheet, TXT, CSV and logs are also supported. Only use trusted files. Text is limited to 10,000 characters.
-- Optional local Ollama listening at 127.0.0.1:11434 with model llama3.2:3b or MARKX_MODEL in .env enables `ask Explain swap`, `summary` of the last output and `translate to Hindi: Good morning`. Chat remembers four turns in RAM. Model output cannot trigger actions. Notes are not automatically shared with the model.
+- Optional local Ollama listening at 127.0.0.1:11434 with model llama3.2:3b or MARKX_MODEL in .env enables `ask Explain swap`, `summary` of the last output and `translate to Hindi: Good morning`. Chat remembers four turns in RAM. Model output cannot trigger actions. Unlocked notes are included in local ask prompts. Close the app to clear previous turns.
 - Voice output uses the installed system voice. For local voice input and gestures run `.markx\Scripts\python.exe -m pip install -r requirements-sensors.txt` and point MARKX_WHISPER in .env at an existing faster-whisper model directory. Enable the mic and say “Jarvis health” or “Jarvis stop”. Voice is phrase based. Use headphones. Anyone near the mic can issue commands. Camera mode shows a local preview. Hold up four fingers to pause or close your fist to stop. Camera and mic are off on startup.
 - For `screen` and `guide Settings`, install Tesseract in PATH. Switch to the target window immediately after approval. The first exact word match on the primary display is highlighted. `monitor` sends the Windows move-to-next-screen shortcut to the foreground window.
 - The web switch only gates new Mark X navigation. Existing pages can keep loading. Clear view hides activity, not memory. Pattern masking is best effort. Do not expose passwords or OTPs. Close the app to clear the session. Never use untrusted browser or model executables.
@@ -27,8 +27,15 @@ A Windows-first personal workspace. This branch has two separate launchers. Mark
 
 Run `python -m unittest discover -s tests -v` with dependencies installed. Set MARKX_UI_TEST=1 for the Playwright dashboard test. Verify mic, gestures, overlays, window matching, multi-monitor scaling and shortcuts on real Windows hardware before relying on them.
 
-This alpha does not integrate every Classic tool into Mark X. No general-purpose autonomous desktop agent, SSH controller, packaged EXE, dedicated mobile client or full-duplex conversation yet. The Classic Telegram integration belongs to Classic only.
+This alpha does not integrate every Classic tool into Mark X. No general-purpose autonomous desktop agent, arbitrary remote shell, packaged EXE, dedicated mobile client or full-duplex conversation yet. Mark X supports a restricted Telegram control channel.
 
 ## Classic compatibility
 
 Classic uses install.bat and run.bat. It can interact with cloud services and stores some history locally in plain text. The old WhatsApp automation is now draft-first with manual send. Automatic code changes, self-update and unreviewed plugins are disabled by default. Clipboard collection requires CLIPBOARD_HISTORY=true. Classic is a separate experimental assistant. Do not give it administrator privileges.
+
+## Optional integrations
+
+- With Web enabled, use `compare https://www.python.org https://docs.python.org` for a local Ollama comparison of 2–4 visible source pages. Review the linked pages for accuracy.
+- `graphics` queries NVIDIA GPU temperature and utilization when nvidia-smi is available.
+- `server` requires Web, approval, OpenSSH, an authorized MARKX_SSH_HOST, a verified known_hosts entry and key authentication. Only uptime and root filesystem usage are requested.
+- Set TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID for a dedicated private chat in .env. Enable Web and the phone checkbox in Settings. Only fresh /pause, /take and /stop messages from that private account are accepted. This uses Telegram polling and does not send PC data to the chat. Do not run Classic on the same bot concurrently.

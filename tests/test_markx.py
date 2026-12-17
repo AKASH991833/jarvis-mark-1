@@ -128,3 +128,22 @@ class Core(unittest.TestCase):
             page.get_by_text("Allow once").click()
             self.assertEqual(page.evaluate("exchange([])"),[["approve",3]])
             b.close()
+
+class OptionalFeatures(unittest.TestCase):
+    def test_private_phone(self):
+        from jarvis.peripherals import phone_control
+        msg=dict(chat=dict(type="private",id=42),date=time.time(),text="/stop")
+        msg["from"]={"id":42}
+        self.assertEqual(phone_control(msg,"42",0),"stop")
+        self.assertIsNone(phone_control(msg,"43",0))
+        msg["text"]="/approve"
+        self.assertIsNone(phone_control(msg,"42",0))
+        msg["text"]="/stop"
+        msg["date"]-=120
+        self.assertIsNone(phone_control(msg,"42",0))
+    def test_compare(self):
+        self.assertEqual(plan("compare example.org example.com")[0][0],"compare")
+        with self.assertRaises(ValueError): plan("compare example.org")
+    def test_server_requires_web(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with self.assertRaisesRegex(ValueError,"Private mode"): Session(Path(tmp)).run("server")

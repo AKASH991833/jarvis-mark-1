@@ -41,10 +41,11 @@ dialog::backdrop{background:#010b15bf}pre{white-space:pre-wrap;overflow-wrap:any
 <button onclick="send('pause')">Pause</button><button onclick="send('resume')">Resume</button><button onclick="send('take')">Take control</button><button class="danger" onclick="send('stop')">Stop · Esc</button></footer>
 <dialog id="confirm"><h2>Review this step</h2><pre id="preview"></pre><div class="row"><button class="primary" id="approve">Allow once</button><button class="danger" onclick="send('stop')">Cancel task</button></div></dialog>
 <dialog id="settings"><h2>Private vault</h2><p>Use the same passphrase each time. There is no recovery key. Close Jarvis to end the session.</p>
-<input type="password" id="pass" autocomplete="off" placeholder="10+ characters"><button id="unlock">Create or unlock</button><hr><h2>Disable actions for this session</h2><div id="perms"></div><button onclick="this.parentNode.close()">Close</button></dialog>
+<input type="password" id="pass" autocomplete="off" placeholder="10+ characters"><button id="unlock">Create or unlock</button><hr><h2>Phone controls</h2><label><input type="checkbox" onchange="send('phone',this.checked)"> Telegram pause and stop · requires Web and configured bot</label><h2>Disable actions for this session</h2><div id="perms"></div><button onclick="this.parentNode.close()">Close</button></dialog>
 <dialog id="help"><h2>Command examples</h2><pre>health then processes then storage
 linux lab   •   lesson   •   security mode
-developer mode   •   diff   •   files
+developer mode   •   diff   •   files   •   graphics
+server   •   compare https://python.org https://docs.python.org
 notepad kholo aur calculator kholo
 search Mumbai Linux jobs
 research https://www.python.org
@@ -81,7 +82,7 @@ el('unlock').onclick=()=>{send('unlock',el('pass').value);el('pass').value='';el
 el('approve').onclick=()=>{send('approve',ticket);el('confirm').close()}
 el('confirm').oncancel=()=>send('stop')
 document.addEventListener('keydown',e=>{if(e.key==='Escape')send('stop')})
-for(let name of ['notepad','calculator','paint','files','organize','document','screen','guide','research','search','youtube','open']){
+for(let name of ['notepad','calculator','paint','files','organize','document','screen','guide','research','search','youtube','open','server','compare','explorer','file explorer']){
  let l=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.value=name;l.append(c,' '+name);el('perms').append(l);l.style.display='inline-block';l.style.marginRight='12px'
 }
 el('perms').onchange=()=>send('disabled',Array.from(document.querySelectorAll('#perms :checked'),c=>c.value))
@@ -106,11 +107,11 @@ window.exchange=events=>{
  if(k==='level')level=v
  if(k==='camera'){camera=v;el('cam').textContent=v?'Camera on':'Camera off'}
  if(k==='mic'){mic=v;el('mic').textContent=v?'Mic on':'Mic off'}
- if(k==='lock')el('lock').textContent=v?'Unlock PC control':'Lock'
+ if(k==='lock'){el('lock').textContent=v?'Unlock PC control':'Lock';el('mic').disabled=v;el('cam').disabled=v}
  if(k==='state'){el('state').textContent=v;document.body.style.setProperty('--accent',({Working:'#ffc576',Planning:'#ba99ff',Complete:'#64f0b5',Error:'#ff877d',Paused:'#d4c0fa'})[v]||'#57e5ff')}
  if(k==='plan'){busy=true;el('steps').replaceChildren();for(let title of v){let li=document.createElement('li');li.textContent=title;el('steps').append(li)}el('count').textContent='0 / '+v.length}
  if(k==='step'||k==='done'){el('steps').children[v].className=k==='step'?'active':'done';if(k==='done')el('count').textContent=(v+1)+' / '+el('steps').children.length}
- if(k==='approval'){if(v){ticket=v[0];el('preview').textContent=v[1];el('confirm').showModal()}else el('confirm').close()}
+ if(k==='approval'){if(v){el("settings").close();el("help").close();ticket=v[0];el('preview').textContent=v[1];el('confirm').showModal()}else el('confirm').close()}
  if(k==='finished')busy=false
  }
  for(let id of ['mode','web','go','unlock'])el(id).disabled=busy
