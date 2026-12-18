@@ -27,9 +27,9 @@ dialog::backdrop{background:#010b15bf}pre{white-space:pre-wrap;overflow-wrap:any
 @media(max-width:960px){main{grid-template-columns:1fr 1fr}main aside:first-child{grid-column:1/-1;grid-row:2}nav{grid-template-columns:1fr 1fr}canvas{max-width:320px}}
 @media(max-width:620px){main{display:flex;flex-direction:column}main aside:first-child{order:3}canvas{max-width:220px}}
 </style>
-<header><div class="row"><b>JARVIS</b><em>MARK X 3.1</em></div><div class="row">
+<header><div class="row"><b>JARVIS</b><em>MARK X 4.0</em></div><div class="row">
 <select id="mode" aria-label="Execution mode"><option>Assist</option><option>Guide</option><option>Autopilot</option></select>
-<button id="web">Private · Web off</button><button id="lock">Lock</button><button onclick="el('settings').showModal()">Settings</button><button onclick="send('quit')">Exit</button></div></header>
+<button id="audit">Test lab</button><button id="pin">Mini bar</button><button id="web">Private · Web off</button><button id="lock">Lock</button><button onclick="el('settings').showModal()">Settings</button><button onclick="send('quit')">Exit</button></div></header>
 <main><aside><h2>System pulse</h2><div id="metrics"></div><small id="net">Collecting telemetry</small><hr>
 <h2>Workspaces</h2><nav id="shortcuts"></nav></aside>
 <section><small id="clock"></small><canvas width="850" height="850" aria-label="Rotating 3D particle core"></canvas>
@@ -41,9 +41,23 @@ dialog::backdrop{background:#010b15bf}pre{white-space:pre-wrap;overflow-wrap:any
 <footer><input id="entry" aria-label="Command" placeholder="Ask Jarvis or enter a command…" autocomplete="off"><button class="primary" id="go">Run ↵</button>
 <button onclick="send('pause')">Pause</button><button onclick="send('resume')">Resume</button><button onclick="send('take')">Take control</button><button class="danger" onclick="send('stop')">Stop · Esc</button></footer>
 <dialog id="confirm"><h2>Review this step</h2><pre id="preview"></pre><div class="row"><button class="primary" id="approve">Allow once</button><button class="danger" onclick="send('stop')">Cancel task</button></div></dialog>
-<dialog id="settings"><h2>Private vault</h2><p>Use the same passphrase each time. There is no recovery key. Close Jarvis to end the session.</p>
+<dialog id="lab"><h2>Device acceptance • <span id="total">0 / 20</span></h2>
+<p>Run each task on this PC before checking it. Unchecked means unverified. Results last for this session. All three safety checks must pass.</p>
+<div id="checks"></div><p id="verdict"></p><button onclick="this.parentNode.close()">Return to workspace</button></dialog>
+<dialog id="settings"><h2>Live workspace</h2>
+<label><input type="checkbox" onchange="send('stay',this.checked)"> Keep the active app in front after a task</label>
+<label><input type="checkbox" onchange="send('followup',this.checked)"> Accept local chat follow-ups for 15 seconds while mic is on</label>
+<h2>Connections</h2><p>Local Ollama handles regular chat. Only “cloud …” sends a question after review. Keys stay in session memory until Lock or Exit.</p>
+<select id="provider"><option>Gemini</option><option>Groq</option></select>
+<input id="model" placeholder="Model ID" autocomplete="off">
+<input type="password" id="secret" placeholder="Session API key" autocomplete="off">
+<button id="connect">Use for cloud questions</button><hr><h2>Private vault</h2><p>Use the same passphrase each time. There is no recovery key. Close Jarvis to end the session.</p>
 <input type="password" id="pass" autocomplete="off" placeholder="10+ characters"><button id="unlock">Create or unlock</button><hr><h2>Phone controls</h2><label><input type="checkbox" onchange="send('phone',this.checked)"> Telegram pause and stop · requires Web and configured bot</label><h2>Disable actions for this session</h2><div id="perms"></div><button onclick="this.parentNode.close()">Close</button></dialog>
-<dialog id="help"><h2>Command examples</h2><pre>Web • open example.org then links
+<dialog id="help"><h2>Command examples</h2><pre>Ctrl + Space opens the floating command bar on Windows
+YouTube pe Linux LVM search karo aur naye tab mein Canva kholo
+windows   •   focus 2   •   maximize 2   •   restore 2
+look   •   explain   •   cloud What is LVM?
+Web • open example.org then links
 follow 2   •   tabs   •   tab 1   •   findtext Linux
 down   •   up   •   play   •   pausemedia
 readpage   •   highlights   •   about Explain in Hindi
@@ -76,7 +90,7 @@ const el=id=>document.getElementById(id), q=[],send=(k,v=null)=>q.push([k,v])
 let camera=false,ticket=0,privateMode=true,mic=false,speaker=false,level=0,previous=null,busy=false
 function log(t){let box=el('log'),item=document.createElement('div');item.textContent=t;box.append(item);if(box.children.length>70)box.firstChild.remove();box.scrollTop=box.scrollHeight}
 function submit(t){if(!t.trim()||busy)return;send('run',t);el('entry').value=''}
-const actions={'Setup check':'checkup','Tabs':'tabs','Links':'links','Read page':'readpage','Find…':'findtext ','Key points':'highlights','Ask about…':'about ','Linux quiz':'quiz','Score':'score'}
+const actions={'Windows':'windows','Explain screen':'look','Explain result':'explain','Setup check':'checkup','Tabs':'tabs','Links':'links','Read page':'readpage','Find…':'findtext ','Key points':'highlights','Ask about…':'about ','Linux quiz':'quiz','Score':'score'}
 for(const [name,cmd] of Object.entries(actions)){
  const b=document.createElement('button');b.textContent=name
  b.onclick=()=>{if(cmd.endsWith(' ')){el('entry').value=cmd;el('entry').focus()}else submit(cmd)}
@@ -89,12 +103,50 @@ el('web').onclick=e=>{privateMode=!privateMode;send('private',privateMode);e.tar
 el('mic').onclick=()=>{mic=!mic;send('voice');el('mic').textContent=mic?'Mic on':'Mic off'}
 el('cam').onclick=()=>{camera=!camera;send('camera');el('cam').textContent=camera?'Camera on':'Camera off'}
 el('speech').onclick=()=>{speaker=!speaker;send('speaker',speaker);el('speech').textContent=speaker?'Voice on':'Voice off'}
+const checks=[
+'Stop during wait 10 then health prevents the second step',
+'Lock clears context and requires vault unlock again',
+'Private mode blocks cloud and web navigation',
+'Fresh Windows installation launches the dashboard',
+'Ctrl + Space accepts a command from another app',
+'YouTube search displays exactly the requested query',
+'Canva opens in a second tab with YouTube still available',
+'Links and follow open the selected destination after approval',
+'Take control leaves the work window in front',
+'Windows lists the right app and focus selects it',
+'Maximize and restore work on the chosen window',
+'Mic detects a Hindi command with a wake word',
+'Local follow-up answers the next question without an action',
+'Voice Stop cancels a pending second step',
+'Local speech reads an answer clearly',
+'Screen OCR reads a known test phrase',
+'Look explains a test screenshot without uploading it',
+'Local chat answers about a document accurately',
+'Saved workflow survives a restart and vault unlock',
+'Retry skips completed steps after a diagnostic failure']
+el('audit').onclick=()=>el('lab').showModal()
+checks.forEach((text,i)=>{
+ const row=document.createElement('label'),c=document.createElement('input')
+ c.type='checkbox';row.style.display='block';row.style.margin='9px 0'
+ row.append(c,(i<3?' Safety • ':' ')+text);el('checks').append(row)
+})
+el('checks').onchange=()=>{
+ const values=Array.from(el('checks').querySelectorAll('input'),c=>c.checked)
+ const n=values.filter(Boolean).length
+ el('total').textContent=n+' / 20'
+ el('verdict').textContent='Manual coverage '+(n*5)+'% • '+(values.slice(0,3).every(Boolean)&&n>=19?'Device checklist target met':'Validation pending')
+}
+let pinned=false
+function pin(v){pinned=v;el('pin').textContent=v?'Hide mini bar':'Mini bar'}
+el('pin').onclick=()=>{pin(!pinned);send('pin',pinned)}
+el('connect').onclick=()=>{send('provider',[el('provider').value,el('secret').value,el('model').value.trim()]);el('secret').value='';el('settings').close()}
+el('settings').onclose=()=>{el('secret').value='';el('pass').value=''}
 el('lock').onclick=()=>send('lock')
 el('unlock').onclick=()=>{send('unlock',el('pass').value);el('pass').value='';el('settings').close()}
 el('approve').onclick=()=>{send('approve',ticket);el('confirm').close()}
 el('confirm').oncancel=()=>send('stop')
 document.addEventListener('keydown',e=>{if(e.key==='Escape')send('stop')})
-for(let name of ['notepad','calculator','paint','files','organize','document','screen','guide','research','search','youtube','open','server','compare','explorer','file explorer','follow','readpage','tab','tabs','findtext','links','play','pausemedia']){
+for(let name of ['notepad','calculator','paint','files','organize','document','screen','guide','research','search','youtube','open','server','compare','explorer','file explorer','windows','look','cloud','focus','maximize','minimize','restore','follow','readpage','tab','tabs','findtext','links','play','pausemedia']){
  let l=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.value=name;l.append(c,' '+name);el('perms').append(l);l.style.display='inline-block';l.style.marginRight='12px'
 }
 el('perms').onchange=()=>send('disabled',Array.from(document.querySelectorAll('#perms :checked'),c=>c.value))
@@ -114,6 +166,8 @@ function metrics(v){
 window.exchange=events=>{
  for(let [k,v] of events){
  if(k==='metrics')metrics(v)
+ if(k==='pin')pin(v)
+ if(k==='phase')log(v)
  if(k==='retry'){el('retry').hidden=!v;el('retry').textContent=v}
  if(k==='cleared'){el('log').replaceChildren();el('steps').replaceChildren();el('count').textContent='STANDBY';log('Chat and reading context cleared. Saved notes and browser tabs remain.')}
  if(k==='line'||k==='result')log(v)
@@ -121,14 +175,14 @@ window.exchange=events=>{
  if(k==='level')level=v
  if(k==='camera'){camera=v;el('cam').textContent=v?'Camera on':'Camera off'}
  if(k==='mic'){mic=v;el('mic').textContent=v?'Mic on':'Mic off'}
- if(k==='lock'){el('lock').textContent=v?'Unlock PC control':'Lock';el('mic').disabled=v;el('cam').disabled=v}
+ if(k==='lock'){if(v){pin(false);el('settings').close()}el('pin').disabled=v;el('lock').textContent=v?'Unlock PC control':'Lock';el('mic').disabled=v;el('cam').disabled=v}
  if(k==='state'){el('state').textContent=v;document.body.style.setProperty('--accent',({Working:'#ffc576',Planning:'#ba99ff',Complete:'#64f0b5',Error:'#ff877d',Paused:'#d4c0fa'})[v]||'#57e5ff')}
  if(k==='plan'){busy=true;el('steps').replaceChildren();for(let title of v){let li=document.createElement('li');li.textContent=title;el('steps').append(li)}el('count').textContent='0 / '+v.length}
  if(k==='step'||k==='done'){el('steps').children[v].className=k==='step'?'active':'done';if(k==='done')el('count').textContent=(v+1)+' / '+el('steps').children.length}
- if(k==='approval'){if(v){el("settings").close();el("help").close();ticket=v[0];el('preview').textContent=v[1];el('confirm').showModal()}else el('confirm').close()}
+ if(k==='approval'){if(v){el("lab").close();el("settings").close();el("help").close();ticket=v[0];el('preview').textContent=v[1];el('confirm').showModal()}else el('confirm').close()}
  if(k==='finished')busy=false
  }
- for(let id of ['mode','web','go','unlock','retry','clear'])el(id).disabled=busy
+ for(let id of ['connect','mode','web','go','unlock','retry','clear'])el(id).disabled=busy
  return q.splice(0)
 }
 const c=document.querySelector('canvas').getContext('2d'),pi=Math.PI

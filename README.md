@@ -1,4 +1,4 @@
-# JARVIS • Mark X 3.1 alpha
+# JARVIS • Mark X 4.0 alpha
 
 A Windows-first personal workspace. This branch has two separate launchers. Mark X uses a local HTML dashboard controlled by Python and Playwright. Classic retains the earlier Tk assistant and cloud integrations. Their settings, features and privacy boundaries differ.
 
@@ -13,6 +13,16 @@ A Windows-first personal workspace. This branch has two separate launchers. Mark
 
 The Windows test job builds an unsigned Inno Setup installer from markx.iss and attaches it with a dashboard screenshot under Actions → tests → Artifacts. It installs Mark X for the current user, including Start menu shortcuts. Python 3.11 and internet access for the initial dependency download are still needed. Classic is only included in the source archive. The uninstaller leaves user data, .env and the local Python environment in place. Back up the vault before removing them.
 
+## New in 4.0
+
+1. In Settings, choose whether the last work window should stay in front. Use Mini bar or Ctrl+Space on Windows to bring up the small command field. The global shortcut can conflict with an IME. The bar also has Pause, Resume, Take control and Stop.
+2. Enable Web and try `YouTube pe Linux LVM search karo aur naye tab mein Canva kholo`. Jarvis types into the YouTube search field, checks the query and waits for a results renderer before continuing. A sign-in, consent page, changed layout or unavailable site can interrupt the task. The automated test uses intercepted pages and never signs in. The browser uses a separate profile.
+3. On Windows try `windows`, then `focus 2`, `maximize 2`, `restore 2` or `minimize 2`. Check the title before allowing each step. Refresh the list after title changes.
+4. Use `explain` to interpret the last result locally. Set MARKX_VISION_MODEL to an installed vision-capable Ollama model and use `look` for a single approved primary-screen capture. Hide sensitive windows before approval. The screenshot goes to the loopback model. Its description may appear in the dashboard and speech output. The model has no action tools. Regular screen OCR also supports follow-up questions.
+5. Optional voice follow-ups accept local chat questions for 15 seconds after an answer. To run an action use the wake word again. Anyone near the mic may be heard. Toggle this off in shared spaces. Speech is phrase-based.
+6. In Settings → Connections choose Gemini or Groq, enter the provider's text model ID and a matching key. Use Web and `cloud Explain swap memory` to review a single outgoing question. Only the question goes to that provider. No automatic fallback, tool calls or conversation history. Provider rates and quotas apply. Use Lock or Exit to drop the key. Lock also ends the vault session and clears chat context. Open browser tabs remain open.
+7. Test lab contains 20 manual checks for the current device. Checking 19 including the three safety checks meets the device checklist target. It does not measure general intelligence or accuracy. Check only tasks actually verified with your hardware.
+
 ## New in 3.1
 
 - Start with **Setup check** or `checkup` to check local components. A detected package or port is not a hardware test.
@@ -25,7 +35,7 @@ The Windows test job builds an unsigned Inno Setup installer from markx.iss and 
 
 ## What works in Mark X
 
-- Guide previews steps. Assist asks before external actions. Autopilot is limited to listed actions. Reading documents or screen text, moving files, scheduling and writing memory always require review. The Lock button blocks new actions. Exit to end the vault session.
+- Guide previews steps. Assist asks before external actions. Autopilot is limited to listed actions. Reading documents or screen text, moving files, scheduling and writing memory always require review. The Lock button blocks new actions. Lock or exit to end the vault session.
 - Watch web tasks in a separate visible Chromium session. This is an isolated profile. Search opens results, it does not select or play a video. Page checks verify HTTP response and visible content, not relevance. Use the floating controls while a window opens. Take control cancels the remaining plan and leaves the window open. Keep Jarvis running while using its browser.
 - Try `notepad kholo aur calculator kholo`, `files`, `linux lab`, `security mode`, `developer mode`, `lesson`, `system`. Commands stream in Live activity. Linux status lists WSL distributions on Windows. Git commands require a Git checkout and Git in PATH. Windows window detection may fail with localized titles or an existing instance.
 - Press Esc in the dashboard or Ctrl+Alt+Esc on Windows to cancel. Stop is cooperative. An active browser call, model response or OS operation may finish. Stop does not undo completed actions. The global shortcut might conflict with Windows or other apps.
@@ -35,7 +45,7 @@ The Windows test job builds an unsigned Inno Setup installer from markx.iss and 
 - Optional local Ollama listening at 127.0.0.1:11434 with model llama3.2:3b or MARKX_MODEL in .env enables `ask Explain swap`, `summary` of the last output and `translate to Hindi: Good morning`. Chat remembers four turns in RAM. Model output cannot trigger actions. Unlocked notes are included in local ask prompts. Close the app to clear previous turns.
 - Voice output uses the installed system voice. For local voice input and gestures run `.markx\Scripts\python.exe -m pip install -r requirements-sensors.txt` and point MARKX_WHISPER in .env at an existing faster-whisper model directory. Enable the mic and say “Jarvis health” or “Jarvis stop”. Voice is phrase based. Use headphones. Anyone near the mic can issue commands. Camera mode shows a local preview. Hold up four fingers to pause or close your fist to stop. Camera and mic are off on startup.
 - For `screen` and `guide Settings`, install Tesseract in PATH. Switch to the target window immediately after approval. The first exact word match on the primary display is highlighted. `monitor` sends the Windows move-to-next-screen shortcut to the foreground window.
-- The web switch only gates new Mark X navigation. Existing pages can keep loading. Clear view hides activity, not memory. Pattern masking is best effort. Do not expose passwords or OTPs. Close the app to clear the session. Never use untrusted browser or model executables.
+- The web switch gates new network actions and cloud chat. Existing pages can keep loading. Clear context leaves saved vault entries intact. Pattern masking is best effort. Do not expose passwords or OTPs. Close the app to clear the session. Never use untrusted browser or model executables.
 
 ## Verification and scope
 
