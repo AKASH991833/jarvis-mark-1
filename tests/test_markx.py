@@ -134,6 +134,24 @@ class Core(unittest.TestCase):
             page.evaluate("ev => exchange(ev)",[["metrics",vitals()],*events])
             self.assertEqual(page.locator("#count").inner_text(),"2 / 2")
             self.assertIn("RAM",page.locator("#log").inner_text())
+            page.evaluate("exchange([['finished',true]])")
+            for width,height in [(1280,720),(1366,768),(1920,1080),(1536,864),(1024,640)]:
+                page.set_viewport_size({"width":width,"height":height})
+                self.assertTrue(page.evaluate("""() => {
+                    const rect = sel => document.querySelector(sel).getBoundingClientRect()
+                    return rect('.dock').bottom <= innerHeight &&
+                        rect('.sensors').bottom <= rect('.dock').top &&
+                        rect('.feed').bottom <= rect('.dock').top &&
+                        rect('canvas').height > 160 &&
+                        document.documentElement.scrollWidth <= innerWidth
+                }"""),(width,height))
+            page.set_viewport_size({"width":1536,"height":864})
+            page.keyboard.press("Control+k")
+            self.assertTrue(page.locator("#quick").is_visible())
+            page.get_by_role("button",name="Find…",exact=True).click()
+            self.assertEqual(page.locator("#entry").input_value(),"findtext ")
+            page.locator("#entry").fill("")
+            page.evaluate("() => new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(true))))")
             page.screenshot(path="dashboard-preview.png",full_page=True)
             b.close()
 

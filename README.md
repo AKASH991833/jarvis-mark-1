@@ -1,4 +1,4 @@
-# JARVIS • Mark X 4.0 alpha
+# JARVIS • Mark X 4.1 alpha
 
 A Windows-first personal workspace. This branch has two separate launchers. Mark X uses a local HTML dashboard controlled by Python and Playwright. Classic retains the earlier Tk assistant and cloud integrations. Their settings, features and privacy boundaries differ.
 
@@ -12,6 +12,10 @@ A Windows-first personal workspace. This branch has two separate launchers. Mark
 ## Windows setup wizard
 
 The Windows test job builds an unsigned Inno Setup installer from markx.iss and attaches it with a dashboard screenshot under Actions → tests → Artifacts. It installs Mark X for the current user, including Start menu shortcuts. Python 3.11 and internet access for the initial dependency download are still needed. Classic is only included in the source archive. The uninstaller leaves user data, .env and the local Python environment in place. Back up the vault before removing them.
+
+## New in 4.1
+
+The dashboard now reserves its own command dock below the workspace. The center shows animated light filaments and a voice waveform that responds to mic levels. Use Ctrl+K for Quick actions. On small windows, panels stack vertically. The browser smoke test checks layout at five desktop sizes and captures the dashboard at 1536 × 864.
 
 ## New in 4.0
 
