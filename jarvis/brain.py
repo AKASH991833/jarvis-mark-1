@@ -56,7 +56,7 @@ class Brain:
         from google import genai
         from google.genai import types
         self.genai, self.types = genai, types
-        self.client = genai.Client(api_key=config.GEMINI_API_KEY)
+        self.client = genai.Client(api_key=config.GEMINI_API_KEY) if config.key_ok() else None
         self.models = list(config.MODEL_CHAIN)
         self.mi = 0
         import threading; self._lock = threading.RLock()
@@ -96,7 +96,8 @@ class Brain:
 
     def reload(self):
         self.s = settings.load()
-        try: self._new_gemini_chat()
+        try:
+            if self.client: self._new_gemini_chat()
         except Exception as e: print("[brain setup]", e)
         self.local_msgs = None
         self.groq_msgs = None
@@ -247,6 +248,7 @@ class Brain:
 
     # ------------------------------------------------------------ vision (Gemini only)
     def vision(self, image_path, question):
+        if not self.client or not pc.confirm("Share this screenshot with Gemini?"): raise PermissionError("Screen sharing disabled")
         from PIL import Image
         r = self.client.models.generate_content(model=self.models[self.mi], contents=[Image.open(image_path), question])
         return r.text or "Could not read the screen."
@@ -260,7 +262,8 @@ class Brain:
             raise _BrainDown("no gemini key in .env")
         if self.active != "gemini":
             self.active = "gemini"; self.local_msgs = None; self.groq_msgs = None
-            try: self._new_gemini_chat()
+            try:
+                if self.client: self._new_gemini_chat()
             except Exception: pass
             self._show(); bus.log("info", "Back on Gemini")
         last = None; quota = False
@@ -274,7 +277,8 @@ class Brain:
                 if _quota_error(e):
                     quota = True; time.sleep(4)
                 self.mi = (self.mi + 1) % len(self.models)
-                try: self._new_gemini_chat()
+                try:
+                    if self.client: self._new_gemini_chat()
                 except Exception: pass
         if quota:
             self.gemini_block_until = time.time() + 30 * 60
@@ -289,7 +293,7 @@ class Brain:
         for name in active_chain(s["backend"]):
             try:
                 if name == "gemini":
-                    if time.time() < self.gemini_block_until: continue
+                    if not self.client or time.time() < self.gemini_block_until: continue
                     r = self._ask_gemini(text)
                 elif name == "groq":
                     if not self.groq_ready(): continue

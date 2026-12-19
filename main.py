@@ -1,5 +1,5 @@
 import sys, re, time, argparse, threading, queue
-from jarvis import config, pc, bus
+from jarvis import config, pc, bus, settings
 
 YES = ("yes", "yeah", "yep", "haan", "han", "ha", "kar do", "karo", "kardo", "theek", "thik", "ok", "okay", "sure", "bilkul", "ji", "हाँ", "हां", "हा", "जी", "करो", "कर दो", "ठीक", "बिल्कुल", "ओके")
 NO = ("no", "nahi", "nahin", "nai", "mat", "ruko", "ruk", "cancel", "stop", "नहीं", "नही", "मत", "रुको", "रुक", "कैंसल")
@@ -12,7 +12,9 @@ def assistant(text_mode, typed):
     from jarvis.brain import Brain
     from jarvis.speak import speak, set_client
     brain = Brain(); set_client(brain.client)
-    try: pc.reschedule_saved_reminders(); pc.start_clipboard_watch()
+    try:
+        pc.reschedule_saved_reminders()
+        if config._b("CLIPBOARD_HISTORY"): pc.start_clipboard_watch()
     except Exception: pass
     if not text_mode:
         from jarvis import listen
@@ -74,7 +76,7 @@ def assistant(text_mode, typed):
         if msg: speak(msg)
         if not ok: bus.state("idle"); continue
         low = t.lower()
-        if config.WAKE_WORD_ENABLED and not text_mode and typed is None and not any(w in low for w in (config.WAKE_WORD, "जार्विस", "जर्विस")):
+        if config.WAKE_WORD_ENABLED and hear.wav is not None and not any(w in low for w in (config.WAKE_WORD, "जार्विस", "जर्विस")):
             continue
         if re.search(r"\b(bye jarvis|goodbye|alvida)\b", low) or "अलविदा" in t or "बाय जार्विस" in t:
             speak("Theek hai, phir milte hain. Bye!"); return
@@ -83,6 +85,7 @@ def assistant(text_mode, typed):
             agent.request_stop()
             speak("Rok diya. Jo chal raha tha, wahi band."); continue
         bus.state("thinking")
+        agent.clear_stop()
         reply = brain.ask(t)
         if reply and reply.strip().upper() != "IGNORE": speak(reply)
         else: bus.state("idle")
@@ -91,7 +94,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--text", action="store_true", help="typed mode only"); ap.add_argument("--console", action="store_true", help="no window")
     a = ap.parse_args()
-    if not config.key_ok():
+    if not config.key_ok() and not config.GROQ_API_KEY and not settings.load()["ollama_model"]:
         print("\nGemini key missing! Open the file named .env with Notepad and paste your key after GEMINI_API_KEY=\nGet free key: https://aistudio.google.com/apikey\n")
         input("Press Enter to close..."); return
     if a.console:

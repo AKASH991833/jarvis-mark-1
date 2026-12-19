@@ -50,6 +50,7 @@ class App:
                            "SPEECH RECOGNITION ............... ARMED", f"PC CONTROL MODULES ................ {n_tools} LOADED",
                            "SAFETY LOCKS ..................... ACTIVE", "ALL SYSTEMS NOMINAL. WELCOME BACK."]
         threading.Thread(target=self._bg_fetch, daemon=True).start()
+        r.bind("<Escape>", lambda e: setattr(bus, "stop", True))
         r.after(33, self._frame)
 
     # ------------------------------------------------------------ background data (weather / news / network)
@@ -99,6 +100,7 @@ class App:
     def _toggle_mic(self): bus.mic_muted = not bus.mic_muted
     def _toggle_lock(self):
         bus.locked = not bus.locked
+        bus.stop = bus.locked
         self.q.put(("log", "info", "PC CONTROL LOCKED - Jarvis cannot touch the PC" if bus.locked else "PC CONTROL ARMED"))
 
     # ------------------------------------------------------------ drawing helpers

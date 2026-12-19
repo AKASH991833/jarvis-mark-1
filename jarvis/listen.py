@@ -6,7 +6,7 @@ from . import config, bus
 RATE = 16000
 FRAME = 480  # 30 ms
 
-def record(max_wait=8.0, max_len=20.0, silence_end=1.1):
+def record(max_wait=8.0, max_len=20.0, silence_end=1.1, active=lambda: True):
     """Return WAV bytes of one spoken phrase, or None if nobody spoke."""
     import sounddevice as sd
     frames, started, quiet = [], False, 0.0
@@ -17,6 +17,7 @@ def record(max_wait=8.0, max_len=20.0, silence_end=1.1):
         thr = max(350.0, float(np.mean(noise)) * 3.0)
         loud = 0
         while True:
+            if not active(): return None
             data, _ = st.read(FRAME)
             level = float(np.abs(data).mean())
             bus.level(min(1.0, level / 6000.0))

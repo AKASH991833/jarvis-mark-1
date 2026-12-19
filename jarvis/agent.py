@@ -127,13 +127,13 @@ def _wa_send_flow(contact_or_phone, message, send):
 def whatsapp_message(contact_or_phone: str, message: str, send: bool = True, auto_send: bool = False) -> str:
     """Open WhatsApp (Web), find a chat by NAME or PHONE, type a message and press Enter. send=True sends it; send=False only types it so the user can check. Always reads back recipient + message and asks first, UNLESS the user's own command said 'bina puche bhej do' (then pass auto_send=True)."""
     from . import pc
-    if send and not auto_send:
+    if send and (not auto_send or not DRY_RUN):
         if not pc.confirm(f"WhatsApp pe {contact_or_phone} ko ye message bhejun: '{message[:120]}'. Bhej doon?"):
             return "User said no. Message nahi bheja."
     if DRY_RUN:
         return (f"[DRY RUN] WhatsApp -> {contact_or_phone}: '{message}' "
                 + ("+ Enter (send)" if send else "(typed only, not sent)"))
-    return _wa_send_flow(contact_or_phone, message, send)
+    return _wa_send_flow(contact_or_phone, message, False)  # review and send manually
 
 # ---------------------------------------------------------------- plan execution
 def _wait(seconds):
@@ -153,6 +153,7 @@ def _run_step(step, auto_send):
     if a == "whatsapp":
         return whatsapp_message(step.get("contact", ""), step.get("message", ""),
                                 send=bool(step.get("send", True)), auto_send=auto_send)
+    if a in ("key", "type", "click") and not pc.confirm(f"Allow {a} on active window? {str(step)[:160]}"): return "User said no."
     if a == "type": return pc.type_text(step.get("text", ""))
     if a == "key": return pc.press_keys(step.get("keys", "enter"))
     if a == "click": return pc.find_and_click(step.get("what", ""))
@@ -182,11 +183,12 @@ def execute(steps, auto_send=False, dry_run=None):
         return "Is request ke liye steps nahi ban paaye. Thoda alag tareeke se bolo."
     if getattr(bus, "locked", False):
         return "PC control LOCKED hai. HUD me switch ARMED karo pehle."
-    clear_stop()
+    if _stopped(): return "Rok diya. Start a fresh command."
+    if len(steps) > 8 or not all(_valid(s) for s in steps): return "Invalid plan."
     done = []
     total = len(steps)
     for i, step in enumerate(steps, 1):
-        if _stopped():
+        if _stopped() or bus.locked:
             bus.log("info", "Plan rok diya gaya (user ne kaha).")
             return f"Rok diya. {i - 1}/{total} steps ho chuke the."
         _log(f"Step {i}/{total}: {_describe(step)}")
@@ -202,13 +204,15 @@ def execute(steps, auto_send=False, dry_run=None):
             res = f"ERROR: {e}"
         done.append(res)
         _log("  -> " + str(res)[:90])
+        if not res or re.search(r"^(error|failed|could not|tried to|unknown|stopped|invalid|pc control|rok gayi)", str(res), re.I):
+            return f"Stopped at step {i}/{total}: {res}"
         if "User said no" in str(res):
             return f"Theek hai, wahin rok diya. {i - 1}/{total} steps poori hui."
         if not dry and i < total:
             _wait(1.0)
     if _stopped():
         return f"Rok diya gaya. {len(done)}/{total} steps poori hui."
-    return f"Ho gaya - {total} steps poori: " + "; ".join(str(r)[:60] for r in done[-3:])
+    return f"Plan processed - {total} steps poori: " + "; ".join(str(r)[:60] for r in done[-3:])
 
 # ---------------------------------------------------------------- plan generation
 def _valid(step):
@@ -313,7 +317,7 @@ def parse_steps_local(goal):
 def plan_steps(goal):
     """Brain-written JSON plan first; offline parser as fallback."""
     try:
-        text = gen(PLAN_PROMPT.format(goal=goal))
+        text = gen(PLAN_PROMPT.replace("{goal}", goal))
     except Exception:
         text = None
     steps = _extract_json(text)
