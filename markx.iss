@@ -1,7 +1,7 @@
 [Setup]
 AppId=JarvisMarkXAlpha
 AppName=Jarvis Mark X
-AppVersion=4.1.0-alpha.1
+AppVersion=5.0.0-alpha.1
 DefaultDirName={localappdata}\Programs\JarvisMarkX
 DefaultGroupName=Jarvis Mark X
 PrivilegesRequired=lowest

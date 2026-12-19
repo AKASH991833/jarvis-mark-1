@@ -6,6 +6,7 @@ import threading
 import time
 import multiprocessing as mp
 from pathlib import Path
+from jarvis import studio
 from jarvis.workspace import (Actions,Vault,vitals,plan,masked,browser_options,
                               NETWORK,LOCAL,PROTECTED,LABELS,config,WINDOWS)
 
@@ -37,6 +38,15 @@ def panel(commands,updates):
             try: item=updates.get_nowait()
             except queue.Empty: break
             if item=="close": return root.destroy()
+            if item in ("pick-index","pick-logcheck"):
+                from tkinter import filedialog
+                types="*.txt *.md *.csv *.log *.pdf *.docx *.xlsx" if item=="pick-index" else "*.log *.txt"
+                root.deiconify()
+                root.lift()
+                path=filedialog.askopenfilename(parent=root,filetypes=[("Supported files",types)])
+                root.withdraw()
+                if path: commands.put(("run",item[5:]+" "+path))
+                continue
             if item=="focus-input":
                 root.deiconify()
                 root.lift()
@@ -103,12 +113,16 @@ class Session:
         self.actions.nav.options=[]
         self.actions.nav.open_tabs=[]
         self.actions.desktop.items=[]
+        self.actions.studio.pending.clear()
+        self.actions.studio.shelf.clear()
+        self.actions.studio.timeline.clear()
         self.retry=None
         self.until=0
         self.emit("retry","")
         self.emit("cleared",True)
     def forget_session(self):
         self.clear_context()
+        self.actions.studio=studio.Studio()
         self.actions.provider=("","","")
         self.vault=Vault(self.vault.path)
         self.actions.vault=self.vault
@@ -198,6 +212,13 @@ class Session:
             text,sequence=retry
         else:
             sequence=plan(text,self.vault.data["skills"])
+        proposed=any(k=="startplan" for k,v in sequence)
+        if proposed:
+            if sequence!=[("startplan","")]: raise ValueError("Run startplan separately")
+            if "startplan" in self.disabled: raise ValueError("Disabled in permissions")
+            sequence=list(self.actions.studio.pending)
+            if not 1<=len(sequence)<=6 or any(k not in studio.SAFE or v for k,v in sequence):
+                raise ValueError("Create a valid draft first")
         titles=[LABELS[k] for k,v in sequence]
         self.emit("plan",titles)
         if self.mode=="Guide":
@@ -205,6 +226,10 @@ class Session:
             self.emit("state","Preview")
             return
         if self.private and any(k in NETWORK for k,v in sequence): raise ValueError("Private mode is on. Enable Web to visit a site.")
+        if proposed:
+            if any(k in self.disabled for k,v in sequence): raise ValueError("Disabled in permissions")
+            self.allow("Run this plan?\n"+" → ".join(titles))
+            self.actions.studio.pending.clear()
         for i,(k,v) in enumerate(sequence):
             self.check()
             if k in self.disabled or (k=="app" and v.lower() in self.disabled): raise ValueError("Disabled in permissions")
@@ -232,7 +257,7 @@ class Session:
                     self.retry=(text,sequence[i:])
                     self.emit("retry",f"Retry {i+1}/{len(sequence)} • {LABELS[k]}")
                 raise
-            self.foreground=k in {"open","youtube","search","app","files","follow","focus","restore","maximize","tab","play","pausemedia","down","up","findtext"}
+            self.foreground=k in {"split","unsplit","open","youtube","search","app","files","follow","focus","restore","maximize","tab","play","pausemedia","down","up","findtext"}
             if self.foreground and not self.stay:
                 for _ in range(10):
                     self.check()
@@ -241,8 +266,11 @@ class Session:
             if k in {"readpage","research","document","screen","look"}: self.actions.source=result
             elif k in {"open","search","youtube","tab","follow"}: self.actions.source=""
             self.actions.last=result
-            self.emit("result",masked(result) if k in {"screen","look","cloud","explain","windows","memory","document","research","ask","summary","translate","compare","about","highlights","readpage","findtext","tabs","links"} else result)
+            self.emit("result",masked(result) if k in studio.LABELS or k in {"screen","look","cloud","explain","windows","memory","document","research","ask","summary","translate","compare","about","highlights","readpage","findtext","tabs","links"} else result)
             self.emit("done",i)
+            history=self.actions.studio.timeline
+            history.append(time.strftime("%H:%M:%S")+" • "+LABELS[k])
+            del history[:-60]
         self.last=text
         self.emit("state","Complete")
         if self.speaker:
@@ -324,6 +352,12 @@ def run():
             while not page.is_closed() and page.url==url:
                 if time.monotonic()>tick:
                     session.emit("metrics",vitals())
+                    if not session.locked and not session.wipe:
+                        now=time.time()
+                        st=session.actions.studio
+                        for notice in st.alerts(session.vault,now):
+                            session.emit("notice",masked(notice))
+                        session.emit("countdown",max(0,int(st.deadline-now+0.99)))
                     tick=time.monotonic()+1
                 while True:
                     try:
@@ -343,6 +377,8 @@ def run():
                 for key,arg in requests:
                     if key in ("run","unlock","replay"):
                         session.submit(session.last if key=="replay" else arg,key=="unlock")
+                    elif key=="pick" and arg in ("index","logcheck") and not session.locked and not session.busy:
+                        updates.put("pick-"+arg)
                     elif key=="pin" and not session.locked:
                         session.pin=bool(arg)
                         updates.put("focus-input" if arg else "")

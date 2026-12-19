@@ -1,4 +1,4 @@
-# JARVIS • Mark X 4.1 alpha
+# JARVIS • Mark X 5.0 alpha
 
 A Windows-first personal workspace. This branch has two separate launchers. Mark X uses a local HTML dashboard controlled by Python and Playwright. Classic retains the earlier Tk assistant and cloud integrations. Their settings, features and privacy boundaries differ.
 
@@ -12,6 +12,25 @@ A Windows-first personal workspace. This branch has two separate launchers. Mark
 ## Windows setup wizard
 
 The Windows test job builds an unsigned Inno Setup installer from markx.iss and attaches it with a dashboard screenshot under Actions → tests → Artifacts. It installs Mark X for the current user, including Start menu shortcuts. Python 3.11 and internet access for the initial dependency download are still needed. Classic is only included in the source archive. The uninstaller leaves user data, .env and the local Python environment in place. Back up the vault before removing them.
+
+## Studio in 5.0 alpha
+
+Open **Studio** in the dashboard footer. Buttons marked … fill the command bar with a sample. Edit the selected text and press Enter.
+
+| Workspace | Try these commands |
+|---|---|
+| Reading shelf | Use **Add file** or `index C:\Notes\Linux.pdf`, then `sources`, `lookup LVM`, `consult What is LVM?`, `unindex 1` |
+| Encrypted planner | Unlock the vault in Settings. Try `todo Practice Linux`, `tasks`, `done 1`, `reopen 1`, `capture` (first 300 characters of the last result), `brief` |
+| Reminders | `15 minute baad yaad dilana backup`, `agenda`, `dismiss 2` using the displayed ID |
+| Focus | `timer 25`, `endtimer`, `timeline` |
+| Local AI planning | `draft Check PC performance and storage`, then `startplan` for approval. Guide previews steps. Up to six built-in actions, no generated code. |
+| Windows layout | `windows`, then `split 1 2` for two normal windows on the primary display. Use `unsplit` before locking. Windows with changed titles are skipped. |
+| Storage | `disks`, `topfiles`, `duplicates` (compares file contents by SHA-256 in the top level of Downloads, no deletion) |
+| Reports | **Inspect log** or `logcheck C:\Logs\app.log` counts error keywords in up to 2,000 recent lines / 512 KB. `export` writes the previous result in plain text to Documents/Jarvis reports. Check for sensitive data before exporting. |
+
+The shelf holds excerpts of up to 12 documents in memory. Text inputs use up to 12,000 characters, PDFs up to 10 pages and spreadsheets up to 50 rows × 12 columns. Each excerpt is capped at 24,000 characters. Lookup ranks keywords. Consult sends up to five passages to local Ollama and lists their IDs. Verify answers against the originals. Draft also needs Ollama. Clear context removes the shelf, pending plan and activity list.
+
+Reminders appear in the dashboard while running with the vault unlocked. Overdue reminders can appear again after unlocking a new session until dismissed. Focus timers are session-only. Locking clears the timer and saved window positions.
 
 ## New in 4.1
 

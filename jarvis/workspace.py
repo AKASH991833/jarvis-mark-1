@@ -51,6 +51,11 @@ NETWORK.update(companion.WEB)
 PROTECTED.update({"follow","readpage","links","tabs","about"})
 LOCAL.update({"checkup","quiz","score","answer","highlights"})
 NEEDS_ARG.update(companion.ARGS)
+from . import studio
+LABELS.update(studio.LABELS)
+PROTECTED.update(studio.REVIEW)
+NEEDS_ARG.update(studio.ARG)
+LOCAL.update({"timer","endtimer","timeline"})
 def site(value):
     url = value if "://" in value else "https://" + value
     p = urlsplit(url)
@@ -62,6 +67,8 @@ def plan(text, skills=None):
     text = re.sub(r"^(?:jarvis|जार्विस)[, ]+", "", text.strip(), flags=re.I)
     if not text or len(text)>2000:
         raise ValueError("Enter 1–2000 characters")
+    extra=studio.parse(text)
+    if extra: return [extra]
     if text.lower().startswith(("ask ","cloud ","about ")):
         return [(text.split()[0].lower(),text.partition(" ")[2])]
     if not re.search(r" (then|phir|फिर|aur|fir) |;",text,re.I):
@@ -226,9 +233,11 @@ class Actions:
         self.desktop=director.Desktop()
         self.provider=("","","")
         self.practice=companion.Practice()
+        self.studio=studio.Studio()
         self.source=""
 
     def preview(self,k,v):
+        if k in studio.LABELS: return self.studio.preview(self,k,v)
         if k=="follow":
             title,url=self.nav.target(v)
             return "Open this link in a new tab?\n"+title+"\n"+url
@@ -247,6 +256,7 @@ class Actions:
 
     def execute(self,k,v):
         self.check()
+        if k in studio.LABELS: return self.studio.run(self,k,v)
         if k=="cloud": return director.online(*self.provider,v)
         if k=="look": return director.look(self.check)
         if k=="windows": return self.desktop.list()
